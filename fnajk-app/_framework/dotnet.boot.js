@@ -1,7 +1,7 @@
 export const config = /*json-start*/{
   "mainAssemblyName": "RuntimeWeb.dll",
   "resources": {
-    "hash": "sha256-cqBMqZvEyhXkR3hzpai+pTl0wovBTXJC8bLtnTe/8YM=",
+    "hash": "sha256-bejvhPze3vCWs9swkFAU8TGytvva70/+Bc8AyqoYqpE=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.js"
@@ -904,7 +904,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "RuntimeWeb.wasm",
         "name": "RuntimeWeb.wasm",
-        "hash": "sha256-zdGy1uQfWOa+YbgZIqFdHxEALhRLYBcd/tvLkihtzsI="
+        "hash": "sha256-j95LvKvhyGvK/f8RwD6eI63rBlcV/HqsS0SeQyeWYP4="
       }
     ],
     "pdb": [
@@ -921,7 +921,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "RuntimeWeb.pdb",
         "name": "RuntimeWeb.pdb",
-        "hash": "sha256-7YClSHKM1B1TgrYNnLJIN4x/MKCllYocEEeY4VSwdrw="
+        "hash": "sha256-S7Q8X+vuxjT12fVgbZvI14TCTZOyNLlKJrvUFALZU5A="
       }
     ]
   },
