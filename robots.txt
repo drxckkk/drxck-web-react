@@ -1,5 +1,5 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow: /faby
+Disallow: /fabytheus
 
 Sitemap: https://drxck.cyou/sitemap.xml

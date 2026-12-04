@@ -1,9 +1,15 @@
 import { dotnet } from './_framework/dotnet.js';
 
 const canvas = document.getElementById('canvas');
-const status = document.getElementById('status');
+const boot = globalThis.__boot;
+const page = globalThis.__page;
 
-const say = (msg) => { if (status) status.textContent = msg; };
+const say = (msg) => boot?.status(msg);
+const fail = (msg) => { console.error(msg); boot?.fail(msg); };
+
+// The runtime files are the first ~30% of the bar, the game data the rest.
+const RUNTIME_SHARE = 0.3;
+const progress = (f) => boot?.progress(f);
 
 // A dropped request aborts the boot, and phones drop them, so every fetch here
 // is retried. A real HTTP error (404/500) is returned as-is so genuine
@@ -67,7 +73,9 @@ async function unpackGameData(module) {
     }
 
     done += part.bytes;
-    say(`Loading… ${Math.round((done / manifest.bytes) * 100)}%`);
+    const f = done / manifest.bytes;
+    progress(RUNTIME_SHARE + (1 - RUNTIME_SHARE) * f);
+    say(`Carregando o jogo… ${Math.round(f * 100)}%`);
   }
 
   if (done < manifest.bytes) throw new Error('game data incomplete');
@@ -82,6 +90,13 @@ async function unpackGameData(module) {
 const SAVE_ROOT = '/persist';
 let saveFs = null;
 let persistTimer = 0;
+
+function flushSaves() {
+  if (!saveFs) return;
+  clearTimeout(persistTimer);
+  persistTimer = 0;
+  saveFs.syncfs(false, (err) => { if (err) console.warn('Could not save:', err); });
+}
 
 function restoreSaves(module) {
   const { FS } = module;
@@ -112,14 +127,22 @@ globalThis.fnajk = {
   persist() {
     if (!saveFs) return;
     clearTimeout(persistTimer);
-    persistTimer = setTimeout(() => {
-      saveFs.syncfs(false, (err) => { if (err) console.warn('Could not save:', err); });
-    }, 250);
+    persistTimer = setTimeout(flushSaves, 250);
   },
+  // Called by the page when the tab is hidden or closed: a save still waiting
+  // on the timer above would otherwise be lost if the phone kills the tab.
+  flush() { if (persistTimer) flushSaves(); },
+  // Which keys the on-screen pad should offer right now ("" hides it).
+  setPad(spec) { page?.setPad(spec); },
+  // Opens a link from the game on the next tap release (see WebBridge.OpenUrl).
+  openUrl(url) { page?.openUrl(url); },
+  // True while the player is using a touchscreen.
+  touchMode() { return page ? !!page.touchMode() : false; },
 };
 
 try {
-  say('Starting runtime…');
+  say('Carregando…');
+  progress(0.02);
 
   // ?test=night4 starts straight into a night, the way `fnajk play 4` passes
   // /test:night4 on the desktop; ?test=office4 skips the memory and starts in
@@ -142,6 +165,9 @@ try {
     })
     .withModuleConfig({
       canvas,
+      onDownloadResourceProgress: (loaded, total) => {
+        if (total > 0) progress(RUNTIME_SHARE * (loaded / total));
+      },
       preRun: (module) => {
         // raylib's GLFW shim finds its drawing surface through Module.canvas.
         module.canvas = canvas;
@@ -150,7 +176,7 @@ try {
         module.addRunDependency('gamedata');
         unpackGameData(module).then(
           () => module.removeRunDependency('gamedata'),
-          (err) => { say('Failed to load game data: ' + err); },
+          (err) => { fail('Não foi possível carregar o jogo. Verifique a conexão. (' + err + ')'); },
         );
         restoreSaves(module);
       },
@@ -159,9 +185,11 @@ try {
     })
     .create();
 
-  say('');
+  progress(1);
+  // Hold the game until the player taps: browsers allow sound, full screen
+  // and the orientation lock only from inside a tap.
+  if (boot) await boot.waitForPlay();
   await runMain();
 } catch (err) {
-  console.error(err);
-  say('Failed to start: ' + err);
+  fail('Não foi possível iniciar o jogo. (' + err + ')');
 }
